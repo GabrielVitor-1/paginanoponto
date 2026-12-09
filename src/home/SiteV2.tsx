@@ -1,36 +1,10 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { linkWhats, whatsappMessages } from "../whatsapp";
+import { PortfolioCarousel } from "./portfolio-carousel";
 import "./preflight.css";
 import "./site-v2.css";
 
-// Real projects (links and captures). The Nexbr capture is a real screenshot of the live site.
-const projects = [
-  [
-    "dora-doces",
-    "Dora Doces",
-    "Presença digital com um catálogo completo, reunindo centenas de produtos num só lugar.",
-    "#f2b37a",
-    "https://doradoces.com.br",
-    "center",
-  ],
-  [
-    "chacaras-morro-grande",
-    "Chácaras Morro Grande",
-    "Várias hospedagens num só site, cada uma com sua página e consulta direta pelo WhatsApp.",
-    "#d8b25c",
-    "https://chacarasmorrogrande.com.br",
-    "center top",
-  ],
-  [
-    "nexbr",
-    "Nexbr",
-    "Serviços da gráfica bem apresentados e pedido de orçamento direto pelo WhatsApp.",
-    "#ff5c25",
-    "https://nexbr.vercel.app",
-    "center top",
-  ],
-];
 const whatsapp = linkWhats(whatsappMessages.geral);
 // Main commercial CTAs open the official WhatsApp directly, with a message for each intent.
 const whatsappStart = linkWhats(whatsappMessages.iniciar),
@@ -139,34 +113,9 @@ export function SiteV2() {
         </div>
       </section>
       <section id="proj" className="sec">
-        <h2 data-r style={{ marginBottom: "14vh" }}>
-          Projetos no ar
-        </h2>
-        {projects.map(([image, title, text, color, url, position], i) => (
-          <a
-            className={i === 1 ? "project right" : "project"}
-            href={url}
-            target="_blank"
-            rel="noopener"
-            data-c={color}
-            key={title}
-          >
-            <div className="shot" data-r>
-              <img
-                src={`./portfolio/${image}.webp`}
-                alt={`Página inicial do site ${title}`}
-                width={1200}
-                height={630}
-                loading="lazy"
-                decoding="async"
-                style={{ objectPosition: position }}
-              />
-            </div>
-            <h3>{title}</h3>
-            <p>{text}</p>
-            <u>Visitar o site</u>
-          </a>
-        ))}
+        <h2 data-r>Projetos no ar</h2>
+        <p className="lead">Arraste para girar e escolha um site para visitar.</p>
+        <PortfolioCarousel />
       </section>
       <section id="auto" className="sec">
         <h2 data-r>Tarefa manual vira fluxo</h2>
