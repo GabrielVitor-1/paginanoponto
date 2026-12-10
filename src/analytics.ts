@@ -1,7 +1,7 @@
 // Google Analytics 4 with Consent Mode v2. Only runs in a production build that has VITE_GA_ID.
-// Nothing is stored in cookies until the visitor accepts; the choice can be changed at any time
-// from the footer button marked with `data-consent`. Imported only by the client entry, never by
-// the prerender (it touches window and document at load time).
+// Basic mode: nothing from Google is loaded or sent until the visitor accepts. The choice can be
+// changed at any time from the footer button marked with `data-consent`. Imported only by the
+// client entry, never by the prerender (it touches window and document at load time).
 import "./home/consent.css";
 
 type Choice = "granted" | "denied";
@@ -42,12 +42,45 @@ const clearGaCookies = () => {
 
 let banner: HTMLElement | null = null;
 
+let started = false;
+let granted = false;
+
+/** Loads gtag.js. Only called after consent; the `config` call sends the page_view. */
+const startGa = (id: string) => {
+  started = true;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function gtag() {
+    // gtag.js expects the `arguments` object itself, not an array.
+    window.dataLayer.push(arguments);
+  };
+  window.gtag("consent", "default", {
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+    analytics_storage: "granted",
+  });
+  window.gtag("js", new Date());
+  window.gtag("config", id);
+
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+  document.head.append(script);
+};
+
 const applyChoice = (choice: Choice) => {
   saveChoice(choice);
-  window.gtag("consent", "update", { analytics_storage: choice });
-  // The page_view sent on load was cookieless; count this visit now instead of on the next load.
-  if (choice === "granted") window.gtag("event", "page_view");
-  if (choice === "denied") clearGaCookies();
+  if (!gaId) return;
+  const wasGranted = granted;
+  granted = choice === "granted";
+  // Official opt-out switch: stops an already loaded tag from sending anything on this page.
+  Object.assign(window, { [`ga-disable-${gaId}`]: !granted });
+  if (started) {
+    window.gtag("consent", "update", { analytics_storage: choice });
+    // Accepting again after a refusal on the same page: count this visit now, as on the first accept.
+    if (granted && !wasGranted) window.gtag("event", "page_view");
+  } else if (granted) startGa(gaId);
+  if (!granted) clearGaCookies();
 };
 
 const showBanner = (returnFocus?: HTMLElement) => {
@@ -61,7 +94,7 @@ const showBanner = (returnFocus?: HTMLElement) => {
 
   const text = document.createElement("p");
   text.textContent =
-    "Usamos o Google Analytics para entender, de forma agregada, como o site é usado. Os cookies de medição só são gravados se você aceitar, e você pode mudar a escolha quando quiser em Privacidade e cookies, no rodapé.";
+    "Usamos o Google Analytics para entender, de forma agregada, como o site é usado. Nada é enviado ao Google antes de você aceitar, e você pode mudar a escolha quando quiser em Privacidade e cookies, no rodapé.";
 
   const actions = document.createElement("div");
   const button = (label: string, choice: Choice) => {
@@ -85,27 +118,10 @@ const showBanner = (returnFocus?: HTMLElement) => {
 };
 
 if (enabled && gaId) {
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = function gtag() {
-    // gtag.js expects the `arguments` object itself, not an array.
-    window.dataLayer.push(arguments);
-  };
-
   const choice = readChoice();
-  window.gtag("consent", "default", {
-    ad_storage: "denied",
-    ad_user_data: "denied",
-    ad_personalization: "denied",
-    analytics_storage: choice === "granted" ? "granted" : "denied",
-  });
-  window.gtag("js", new Date());
-  window.gtag("config", gaId);
-
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`;
-  document.head.append(script);
-
+  if (choice === "granted") applyChoice(choice);
+  // Leftovers from an earlier visit that accepted (or from an older version of this script).
+  if (choice === "denied") clearGaCookies();
   if (!choice) showBanner();
   document.addEventListener("click", (event) => {
     const trigger = (event.target as Element | null)?.closest?.<HTMLElement>("[data-consent]");
@@ -114,5 +130,5 @@ if (enabled && gaId) {
 }
 
 export function trackEvent(name: string, params: Record<string, unknown> = {}) {
-  if (enabled) window.gtag("event", name, params);
+  if (granted) window.gtag("event", name, params);
 }
