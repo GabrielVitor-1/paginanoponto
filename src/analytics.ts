@@ -1,7 +1,7 @@
 // Google Analytics 4 with Consent Mode v2. Only runs in a production build that has VITE_GA_ID.
 // Basic mode: nothing from Google is loaded or sent until the visitor accepts. The choice can be
-// changed at any time from the footer button marked with `data-consent`. Imported only by the client entry, never by
-// the prerender (it touches window and document at load time).
+// changed at any time from the footer button marked with `data-consent`. Imported only by the
+// client entry, never by the prerender (it touches window and document at load time).
 import "./home/consent.css";
 
 type Choice = "granted" | "denied";
@@ -71,11 +71,15 @@ const startGa = (id: string) => {
 const applyChoice = (choice: Choice) => {
   saveChoice(choice);
   if (!gaId) return;
+  const wasGranted = granted;
   granted = choice === "granted";
   // Official opt-out switch: stops an already loaded tag from sending anything on this page.
   Object.assign(window, { [`ga-disable-${gaId}`]: !granted });
-  if (started) window.gtag("consent", "update", { analytics_storage: choice });
-  else if (granted) startGa(gaId);
+  if (started) {
+    window.gtag("consent", "update", { analytics_storage: choice });
+    // Accepting again after a refusal on the same page: count this visit now, as on the first accept.
+    if (granted && !wasGranted) window.gtag("event", "page_view");
+  } else if (granted) startGa(gaId);
   if (!granted) clearGaCookies();
 };
 
@@ -116,6 +120,8 @@ const showBanner = (returnFocus?: HTMLElement) => {
 if (enabled && gaId) {
   const choice = readChoice();
   if (choice === "granted") applyChoice(choice);
+  // Leftovers from an earlier visit that accepted (or from an older version of this script).
+  if (choice === "denied") clearGaCookies();
   if (!choice) showBanner();
   document.addEventListener("click", (event) => {
     const trigger = (event.target as Element | null)?.closest?.<HTMLElement>("[data-consent]");
