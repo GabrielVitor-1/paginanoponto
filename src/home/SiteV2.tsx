@@ -187,6 +187,13 @@ export function SiteV2() {
             <p>Não. Ajudamos a transformar a ideia em escopo.</p>
           </details>
           <details>
+            <summary>Vocês atendem na minha cidade?</summary>
+            <p>
+              Presencialmente, em Pirenópolis, Anápolis, Cocalzinho de Goiás, Corumbá de Goiás,
+              Abadiânia, Jaraguá e Uberlândia. On-line, em qualquer cidade do Brasil.
+            </p>
+          </details>
+          <details>
             <summary>Posso só automatizar um processo?</summary>
             <p>Sim. Automações e integrações podem ser contratadas à parte.</p>
           </details>
@@ -228,7 +235,10 @@ export function SiteV2() {
             <img src="./whatsapp-glyph-official-2026.png" alt="" width={22} height={22} />
             WhatsApp
           </a>
-          <p className="area">Atendimento presencial ou on-line, onde a sua empresa estiver.</p>
+          <p className="area">
+            Atendimento presencial em Pirenópolis, Anápolis, Cocalzinho de Goiás, Corumbá de Goiás e
+            cidades vizinhas, e em Uberlândia. On-line para todo o Brasil.
+          </p>
         </div>
         <div>
           <h4>Navegação</h4>
